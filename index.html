@@ -1174,6 +1174,70 @@ function svgEx62SFC() {
   </svg>`;
 }
 
+function svgFountainSFC() {
+  const steps = [
+    { id:"S0",  title:"待机状态（PLC 运行初始步）", sub:"OUT Y0（系统待机显示灯亮）", tr:"↑X0（按下启动/步进按钮）", init:true },
+    { id:"S20", title:"步 ①：中央指示灯亮 2s", sub:"OUT Y1  |  OUT T0 K20", tr:"(X2/ · T0) + (X2 · ↑X0)" },
+    { id:"S21", title:"步 ②：中央喷泉喷水 2s", sub:"OUT Y2  |  OUT T1 K20", tr:"(X2/ · T1) + (X2 · ↑X0)" },
+    { id:"S22", title:"步 ③：环状指示灯亮 2s", sub:"OUT Y3  |  OUT T2 K20", tr:"(X2/ · T2) + (X2 · ↑X0)" },
+    { id:"S23", title:"步 ④：环状喷泉喷水 2s", sub:"OUT Y4  |  OUT T3 K20", tr:"" }
+  ];
+  let y = 18, body = "";
+  const bx = 175, bw = 390, bh = 46, gap = 30;
+  const cx = bx + bw / 2;
+  steps.forEach((st, i) => {
+    const stroke = st.init ? "#c8102e" : "#0c747e";
+    const fill = st.init ? "rgba(200,16,46,0.08)" : "rgba(12,116,126,0.07)";
+    body += `<rect x="${bx}" y="${y}" width="${bw}" height="${bh}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${st.init ? 2.4 : 1.8}"/>`;
+    if (st.init) body += `<rect x="${bx + 4}" y="${y + 4}" width="${bw - 8}" height="${bh - 8}" rx="5" fill="none" stroke="${stroke}" stroke-width="1" stroke-dasharray="3,2"/>`;
+    body += `<rect x="${bx + bw - 48}" y="${y + 7}" width="38" height="20" rx="5" fill="${stroke}"/>`;
+    body += `<text x="${bx + bw - 29}" y="${y + 21}" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" font-weight="800" fill="#fff">${st.id}</text>`;
+    body += `<text x="${bx + 14}" y="${y + 20}" font-size="12.5" font-weight="800" fill="currentColor">${escHtml(st.title)}</text>`;
+    body += `<text x="${bx + 14}" y="${y + 37}" font-size="11" font-family="Consolas,monospace" fill="currentColor" opacity="0.82">${escHtml(st.sub)}</text>`;
+    if (i < steps.length - 1) {
+      body += `<line x1="${cx}" y1="${y + bh}" x2="${cx}" y2="${y + bh + gap}" stroke="currentColor" stroke-width="1.8"/>`;
+      body += `<line x1="${cx - 18}" y1="${y + bh + 14}" x2="${cx + 18}" y2="${y + bh + 14}" stroke="#c8102e" stroke-width="3"/>`;
+      body += `<text x="${cx + 26}" y="${y + bh + 18}" font-size="11.5" font-family="Consolas,monospace" font-weight="800" fill="#c8102e">${escHtml(st.tr)}</text>`;
+    }
+    y += bh + gap;
+  });
+  const s23Bot = y - gap;
+  const forkY = s23Bot + 18;
+  const leftX = 120, rightX = 620;
+  const trY = forkY + 28;
+  const retY = trY + 34;
+  const s0MidY = 18 + bh / 2;
+  const s20MidY = 18 + bh + gap + bh / 2;
+
+  body += `
+    <line x1="${cx}" y1="${s23Bot}" x2="${cx}" y2="${forkY}" stroke="currentColor" stroke-width="1.8"/>
+    <line x1="${leftX}" y1="${forkY}" x2="${rightX}" y2="${forkY}" stroke="currentColor" stroke-width="2.1"/>
+    <line x1="${leftX}" y1="${forkY}" x2="${leftX}" y2="${retY}" stroke="#c8102e" stroke-width="2"/>
+    <line x1="${leftX - 18}" y1="${trY}" x2="${leftX + 18}" y2="${trY}" stroke="#c8102e" stroke-width="3"/>
+    <text x="${leftX + 24}" y="${trY - 3}" font-size="11" font-family="Consolas,monospace" font-weight="800" fill="#c8102e">X1/ · [(X2/·T3)+(X2·↑X0)]</text>
+    <text x="${leftX + 24}" y="${trY + 13}" font-size="10.5" fill="currentColor" opacity="0.75">单周期 / 步进完回待机 S0</text>
+    <path d="M ${leftX} ${retY} L 38 ${retY} L 38 ${s0MidY} L ${bx - 4} ${s0MidY}" fill="none" stroke="#c8102e" stroke-width="2.2" marker-end="url(#arrFtRed)"/>
+    <text x="46" y="${(retY + s0MidY) / 2}" font-size="11.5" font-weight="800" fill="#c8102e">返回 S0</text>
+    <text x="46" y="${(retY + s0MidY) / 2 + 15}" font-size="10.5" fill="currentColor" opacity="0.72">(待机亮Y0)</text>
+
+    <line x1="${rightX}" y1="${forkY}" x2="${rightX}" y2="${retY}" stroke="#0c747e" stroke-width="2"/>
+    <line x1="${rightX - 18}" y1="${trY}" x2="${rightX + 18}" y2="${trY}" stroke="#0c747e" stroke-width="3"/>
+    <text x="${rightX - 24}" y="${trY - 3}" text-anchor="end" font-size="11" font-family="Consolas,monospace" font-weight="800" fill="#0c747e">X1 · [(X2/·T3)+(X2·↑X0)]</text>
+    <text x="${rightX - 24}" y="${trY + 13}" text-anchor="end" font-size="10.5" fill="currentColor" opacity="0.75">连续运行跳回 S20 循环</text>
+    <path d="M ${rightX} ${retY} L 702 ${retY} L 702 ${s20MidY} L ${bx + bw + 4} ${s20MidY}" fill="none" stroke="#0c747e" stroke-width="2.2" marker-end="url(#arrFtTeal)"/>
+    <text x="694" y="${(retY + s20MidY) / 2}" text-anchor="end" font-size="11.5" font-weight="800" fill="#0c747e">跳回 S20</text>
+    <text x="694" y="${(retY + s20MidY) / 2 + 15}" text-anchor="end" font-size="10.5" fill="currentColor" opacity="0.72">(重复Y1~Y4)</text>
+  `;
+  const totalH = retY + 24;
+  return `<svg viewBox="0 0 740 ${totalH}" width="740" height="${totalH}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrFtRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c8102e"/></marker>
+      <marker id="arrFtTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0c747e"/></marker>
+    </defs>
+    ${body}
+  </svg>`;
+}
+
 function svgEx2Timing() {
   return `<svg viewBox="0 0 720 215" width="720" height="215" xmlns="http://www.w3.org/2000/svg">
     <text x="16" y="20" font-size="13" font-weight="800" fill="currentColor">实验二：电机正反转 3 周期（2s 正 + 3s 反 = 5s/周期，总计 15s）时序图</text>
@@ -1776,6 +1840,104 @@ const DESIGN_PROJECTS = [
     simType: "ex62"
   },
   {
+    id: "fountain",
+    code: "SFC 应用题",
+    title: "喷泉控制系统（单周期 / 连续 / 步进三模式 SFC）",
+    tag: "必考 · SFC 应用题",
+    tagType: "mitsu",
+    examWeight: true,
+    summary: "3X / 5Y 原型接线图 · 待机 Y0 + 单周期/连续/步进三模式 + 底部选择分支（回 S0 / 跳 S20）",
+    requirements: [
+      "（1）PLC 运行之后，系统待机显示灯 Y0 亮。",
+      "（2）单周期模式（连续运行 X1=OFF 且步进运行 X2=OFF）：① 按下启动按钮 X0 后，中央指示灯 Y1 亮 2 秒；② 中央喷泉 Y2 喷水 2 秒；③ 环状指示灯 Y3 亮 2 秒；④ 环状喷泉 Y4 喷水 2 秒；⑤ 回到步骤（1）的待机显示状态 Y0。",
+      "（3）连续模式（连续运行 X1=ON）：执行第（2）步的 ①～④（Y1～Y4）之后，直接回到 ①（S20），不断重复 Y1～Y4 的动作。",
+      "（4）步进模式（步进运行 X2=ON）：每按一次启动按钮 X0，各输出依次动作一次（Y0 → Y1 → Y2 → Y3 → Y4 → Y0/Y1）。"
+    ],
+    ioTable: [
+      ["输入", "启动 / 步进按钮 SB", "X0", "点动按钮；待机时启动，步进模式下每按一次前进一步（必须用上升沿 ↑X0）"],
+      ["输入", "连续运行选择开关 SA1", "X1", "自锁开关；ON：Y1~Y4 连续循环；OFF：执行一轮后回待机 Y0"],
+      ["输入", "步进运行选择开关 SA2", "X2", "自锁开关；ON：屏蔽定时器自动转移，改由 ↑X0 手动单步推进"],
+      ["输出", "系统待机显示灯 HL0", "Y0", "PLC 上电运行于初始步 S0 即点亮，退出 S0 自动熄灭"],
+      ["输出", "中央指示灯 HL1", "Y1", "S20 步亮 2s（T0 K20）"],
+      ["输出", "中央喷泉（水泵/阀）", "Y2", "S21 步喷水 2s（T1 K20）"],
+      ["输出", "环状指示灯 HL2", "Y3", "S22 步亮 2s（T2 K20）"],
+      ["输出", "环状喷泉（水泵/阀）", "Y4", "S23 步喷水 2s（T3 K20）"]
+    ],
+    wiring: {
+      title: "应用题：喷泉控制系统 FX5U 原型 I/O 接线图",
+      outSupply: "DC24V / ~220V",
+      defaultFrOut: true,
+      defaultFrIn: false,
+      allowMain: "single",
+      defaultShowMain: false,
+      inputs: [
+        { addr: "X0", label: "SB 启动/步进", swKind: "btn" },
+        { addr: "X1", label: "SA1 连续运行", swKind: "latch" },
+        { addr: "X2", label: "SA2 步进运行", swKind: "latch" }
+      ],
+      outputs: [
+        { addr: "Y0", label: "HL0 待机灯", kind: "lamp" },
+        { addr: "Y1", label: "HL1 中央灯", kind: "lamp" },
+        { addr: "Y2", label: "YV1 中央喷泉", kind: "valve", sym: "KM1" },
+        { addr: "Y3", label: "HL2 环状灯", kind: "lamp" },
+        { addr: "Y4", label: "YV2 环状喷泉", kind: "valve", sym: "KM2" }
+      ],
+      note: "说明：严格 3 路输入（X0~X2）与 5 路输出（Y0~Y4）；因 Y2/Y4 驱动喷泉水泵接触器（或电磁阀），默认装有输出侧 FR 与 FU₃，可随时在上方自由装卸。"
+    },
+    extraSvgFn: "svgFountainSFC",
+    ladders: [
+      {
+        name: "方案 A：GX Works3 SFC 步内动作与转移条件（最直观，直接对应上方 SFC 图）",
+        nets: [
+          { cmt: "【初始步 S0】PLC 运行即激活，待机灯 Y0 亮；转移条件：↑X0（按下启动/步进按钮）", rows: [
+            "|──[ SM400 ]──────────────────────────────────( {{Y0}} )──|   // 转移：[ {{↑X0}} ] → S20"
+          ]},
+          { cmt: "【步 S20】中央指示灯 Y1 亮 2s；转移条件：(X2/ · T0) + (X2 · ↑X0)", rows: [
+            "|──[ SM400 ]──────────────────────────────┬──( {{Y1}} )──|",
+            "|                                         └──( {{T0 K20}} )──|",
+            "// 转移：──┬──[ {{X2/}} ]──[ {{T0}} ]──┬── → S21",
+            "//         └──[ {{X2 }} ]──[ {{↑X0}} ]─┘"
+          ]},
+          { cmt: "【步 S21】中央喷泉 Y2 喷水 2s；转移条件：(X2/ · T1) + (X2 · ↑X0)", rows: [
+            "|──[ SM400 ]──┬──( Y2 )──|   └──( {{T1 K20}} )──|   // 转移：(X2/·T1) + (X2·↑X0) → S22"
+          ]},
+          { cmt: "【步 S22】环状指示灯 Y3 亮 2s；转移条件：(X2/ · T2) + (X2 · ↑X0)", rows: [
+            "|──[ SM400 ]──┬──( Y3 )──|   └──( {{T2 K20}} )──|   // 转移：(X2/·T2) + (X2·↑X0) → S23"
+          ]},
+          { cmt: "【步 S23】环状喷泉 Y4 喷水 2s；底部选择分支：X1=OFF 回 S0，X1=ON 跳回 S20！", rows: [
+            "|──[ SM400 ]──┬──( Y4 )──|   └──( {{T3 K20}} )──|",
+            "// 分支 1（单周期/步进回待机）：[ {{X1/}} ]──┬──[ X2/ ]──[ T3 ]──┬── → 返回 {{S0}}",
+            "//                                  └──[ X2  ]──[ ↑X0 ]─┘",
+            "// 分支 2（连续运行直接循环）：[ {{X1 }} ]──┬──[ X2/ ]──[ T3 ]──┬── → 跳转 {{S20}}",
+            "//                                  └──[ X2  ]──[ ↑X0 ]─┘"
+          ]}
+        ]
+      },
+      {
+        name: "方案 B：传统 STL 步进梯形图等价写法（卷面手写梯形图通用）",
+        nets: [
+          { cmt: "初始脉冲 SM402 置位 S0；每步退出时 OUT 驱动的 Y 与 T 自动复位", rows: [
+            "|──[ {{SM402}} ]──────────────────────────────( {{SET S0}} )──|",
+            "|[ STL S0  ]──( Y0 )     |──[ ↑X0 ]───────────( SET S20 )──|",
+            "|[ STL S20 ]──( Y1 )     |──( T0 K20 )  |──[X2/·T0 + X2·↑X0]──( SET S21 )──|",
+            "|[ STL S21 ]──( Y2 )     |──( T1 K20 )  |──[X2/·T1 + X2·↑X0]──( SET S22 )──|",
+            "|[ STL S22 ]──( Y3 )     |──( T2 K20 )  |──[X2/·T2 + X2·↑X0]──( SET S23 )──|",
+            "|[ STL S23 ]──( Y4 )     |──( T3 K20 )  |──[X1/·(X2/·T3+X2·↑X0)]──( SET S0  )──|",
+            "|                                       |──[X1 ·(X2/·T3+X2·↑X0)]──( SET S20 )──|",
+            "|────────────────────────────────────────────[ {{RET}} ]──|"
+          ]}
+        ]
+      }
+    ],
+    pitfalls: [
+      "<b>步进模式（X2=ON）必须用上升沿 <code>[↑X0]</code>（<code>LDP X0</code>）：</b>如果写成普通常开 <code>[ X0 ]</code>，手指按一次按钮持续几十毫秒（跨越多个扫描周期），程序会瞬间连跳 <code>S0→S20→S21→S22→S23→S0</code> 全部跑飞！",
+      "<b>连续运行（X1=ON）结束时跳回 <code>S20</code> 而不是 <code>S0</code>：</b>题目明确要求「直接回到 ①，重复 Y1～Y4 的动作」，若回到 <code>S0</code> 就会停在待机亮 Y0 等人再按 X0。",
+      "<b>步内输出直接用 <code>OUT</code> 即可（无需 <code>SET/RST</code>）：</b>本题 5 个状态两两互斥，每次只亮/喷一路，用 <code>OUT Y0~Y4</code> 在步退出时会自动清零熄灭，最简洁也绝不残留。",
+      "<b>连续运行中途关闭 <code>X1=OFF</code> 也能优雅停机：</b>当前循环执行到 S23 结尾时，会自然走左侧 <code>X1/</code> 分支回到 S0 亮待机灯 Y0。"
+    ],
+    simType: "fountain"
+  },
+  {
     id: "ref51",
     code: "原型与主电路",
     title: "课本图 5-1 原型接线图 & 电动机正反转主电路精讲",
@@ -2016,6 +2178,8 @@ const QUESTION_BANK = [
     opts:["S2 指令数超限","放进 S2 会每扫描执行一次，将 D0 反复压回 1 无法累积","RST C0 不能与定时器同放","S1 自带 1s 延时"], ans:1, exp:"只执行一次的初始化动作在 SFC 中应拆成单扫描瞬间步。" },
   { id:"M26", type:"mcq", goal:"目标2·习题6-2气缸控制", stem:"在习题 6-2 机械手臂控制中，A、B、C 缸均为「单作用电磁气缸」。当 C 缸在 S21 步抓取工件后进入 S22 上升、S23 左移时，为保证工件不掉落，对 C 缸电磁阀 Y2 的正确编程方式是：",
     opts:["只在 S21 用 OUT Y2 即可，换步后气缸会自动夹紧","在 S21 用 SET Y2 置位保持，直到 S25 到达 E 点放件时再 RST Y2","用 MOVP K1 Y2 脉冲输出一次即可","串联 SM412 闪烁驱动 Y2"], ans:1, exp:"单作用气缸失电即靠弹簧复位松开！SFC 退出步时 OUT 线圈会断电，因此必须用 SET Y2 跨步保持，直到 S25 才 RST Y2 放开工件。" },
+  { id:"M27", type:"mcq", goal:"目标2·喷泉SFC应用", stem:"在喷泉系统 SFC 步进运行模式（X2=ON，每按一次 X0 依次动作一次）中，各步转移条件里对启动按钮 X0 必须采用：",
+    opts:["普通常开触点 [ X0 ]","上升沿脉冲触点 [↑X0]（LDP X0）","普通常闭触点 [ X0/ ]","与 SM412 串联"], ans:1, exp:"人手按一次按钮持续几十毫秒（跨越数十个扫描周期）；若用普通常开 [ X0 ] 会在一次按键内连跳多步，用上升沿 [↑X0] 才保证按一次严格前进 1 步！" },
 
   // -------------------- 目标 3：大题核心拆解（15 题） --------------------
   { id:"S01", type:"short", goal:"目标3·实验一抢答", stem:"【实验一】写出主持人接通 5s 窗口、三组互锁、断开复位的核心梯形图指令与 4X/3Y 接线要点。",
@@ -2047,7 +2211,11 @@ const QUESTION_BANK = [
   { id:"S14", type:"short", goal:"目标3·实验五拓展", stem:"【实验五拓展】写出累积码公式及四对灯由内到外的 K2Y0 十进制值。",
     ansText:"D0 = D0×2 + 1（ADD D0 D0 D0 + INC D0）依次得 1,3,7,15,31,63,127,255；四对灯：L4L5=K24、L3L6=K36、L2L7=K66、L1L8=K129。", exp:"位权加法快速验证。" },
   { id:"S15", type:"short", goal:"目标3·跨平台对照", stem:"【图 5-1 单按钮控制】写出仅用 1 只按钮 X0 控制电机 Y0 按一下启动、再按一下停止的 FX5U 两种梯形图写法。",
-    ansText:"① 应用指令法：[↑X0] ── [ ALTP Y0 ]；\n② 基本指令二分频法：[↑X0] ── ( M0 )；[ M0 ]串[ Y0/ ] 并联 [ M0/ ]串[ Y0 ] ── ( Y0 )。", exp:"图 5-1 原型对应单按钮启停，ALTP 一行即解。" }
+    ansText:"① 应用指令法：[↑X0] ── [ ALTP Y0 ]；\n② 基本指令二分频法：[↑X0] ── ( M0 )；[ M0 ]串[ Y0/ ] 并联 [ M0/ ]串[ Y0 ] ── ( Y0 )。", exp:"图 5-1 原型对应单按钮启停，ALTP 一行即解。" },
+  { id:"S16", type:"short", goal:"目标3·喷泉SFC应用", stem:"【喷泉系统·SFC 三模式】写出喷泉系统（单周期 X1=0,X2=0；连续 X1=1；步进 X2=1）的 5 步 SFC 结构与 S23 底部双选择分支转移条件。",
+    ansText:"① 5 步：S0(OUT Y0 待机) --↑X0--> S20(Y1, T0 K20) → S21(Y2, T1 K20) → S22(Y3, T2 K20) → S23(Y4, T3 K20)；\n② S20~S22 步间转移条件统一为：(X2/ · T) + (X2 · ↑X0)；\n③ S23 底部选择分支：左支 X1/ · [(X2/·T3)+(X2·↑X0)] → 返回 S0（待机亮 Y0）；右支 X1 · [(X2/·T3)+(X2·↑X0)] → 直接跳转回 S20（连续循环 Y1~Y4）。", exp:"用逻辑组合把单周期、连续、步进三种工况优雅统一在 5 个步里，结构清爽绝不漏态。" },
+  { id:"S17", type:"short", goal:"目标3·喷泉SFC应用", stem:"【喷泉系统·编程细节】说明本题为何各步输出可直接用 OUT Y0~Y4（不同于 6-2 的 SET/RST），以及步进模式下为何要禁止定时器自动转移。",
+    ansText:"① 喷泉 5 个阶段两两互斥，每次只驱动 1 个输出，步退出时 OUT 自动断电清零，无需手动 RST；\n② 步进模式（X2=ON）要求按一次 X0 走一步，因此必须用 X2/ 封锁定时器 T0~T3 的自动转移路径，同时用 X2 串联 ↑X0 上升沿实现单步推进。", exp:"对比 6-2（跨步保持用 SET/RST）与喷泉（步步互斥用 OUT），SFC 两种输出习惯一通百通。" }
 ];
 
 /* =====================================================================
@@ -2122,6 +2290,16 @@ const DESIGN_RUBRICS = {
       { label: "单作用气缸全程使用 SET/RST 跨步保持（C 缸夹紧搬运不掉件，A 缸 E 点不回弹）", max: 6 },
       { label: "完整 9 步 SFC（含抓/放各 1s 定时 T0/T1 K10 及限位转移条件）", max: 5 },
       { label: "传送带 MC 启动条件（X5·X4）、2s 自动停止（T2 K20）及防冲突联锁", max: 4 }
+    ]
+  },
+  fountain: {
+    title: "SFC 应用题：喷泉控制系统三模式（20 分）",
+    prompt: "PLC 运行亮待机灯 Y0；X1=OFF 且 X2=OFF（单周期）时按 X0 依次中央灯 Y1(2s)→中央喷泉 Y2(2s)→环状灯 Y3(2s)→环状喷泉 Y4(2s)→回待机 Y0；X1=ON（连续）时 Y1~Y4 结束后直接回到 Y1 循环；X2=ON（步进）时每按一次 X0 依次动作一步。完成 3X/5Y 原型接线图与 SFC 程序。",
+    criteria: [
+      { label: "I/O 分配（X0启动/步进、X1连续、X2步进；Y0~Y4）与 3X/5Y 原型接线图", max: 5 },
+      { label: "5 步 SFC 结构清晰（S0 待机 Y0，S20~S23 各定时 K20 驱动 Y1~Y4）", max: 5 },
+      { label: "步进模式正确（X2/ 屏蔽定时自动转移，X2 串 ↑X0 上升沿防连跳）", max: 5 },
+      { label: "S23 底部选择分支正确（X1/ 返回 S0，X1 直接跳回 S20 连续循环）", max: 5 }
     ]
   }
 };
@@ -2208,10 +2386,10 @@ function renderHome() {
       <div>
         <div class="hero-eyebrow">MITSUBISHI MELSEC iQ-F · FX5U / GX WORKS3</div>
         <h1>三菱 FX5U PLC 期末复习与交互仿真</h1>
-        <p class="hero-desc">完整覆盖期末考纲 10 分填空 + 10 分选择 + 80 分综合设计（实验一～四、习题 5-1/5-2/6-2、图 5-1 原型与正反转主电路）。每道大题均按原型图定制精准 X/Y 个数接线图，支持自由装卸 FU₂/FU₃/FR/互锁元件并实时仿真。</p>
+        <p class="hero-desc">完整覆盖期末考纲 10 分填空 + 10 分选择 + 80 分综合设计（实验一～四、习题 5-1/5-2/6-2、喷泉三模式 SFC、图 5-1 原型与正反转主电路）。每道大题均按原型图定制精准 X/Y 个数接线图，支持自由装卸 FU₂/FU₃/FR/互锁元件并实时仿真。</p>
         <div class="btnrow">
           <button class="btn mitsu" onclick="switchView('design',{designId:'exp1'})">直攻 80 分综合设计</button>
-          <button class="btn primary" onclick="switchView('design',{designId:'ex62'})">体验习题 6-2 机械臂仿真</button>
+          <button class="btn primary" onclick="switchView('design',{designId:'fountain'})">体验喷泉三模式 SFC 仿真</button>
           <button class="btn" onclick="switchView('practice',{onlyWrong:false})">专项刷题（${s.totalQ}题）</button>
           <button class="btn" onclick="switchView('exam')">100 分全真模考</button>
         </div>
@@ -2233,7 +2411,7 @@ function renderHome() {
       <div class="weight-bar">
         <div class="wb-fill">填空 10分</div>
         <div class="wb-mcq">选择 10分</div>
-        <div class="wb-des">三、综合设计题 · 80 分（实验1~4 + 习题5-1/5-2/6-2 + 图5-1/正反转）</div>
+        <div class="wb-des">三、综合设计题 · 80 分（实验1~4 + 习题5-1/5-2/6-2 + 喷泉SFC + 图5-1/正反转）</div>
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
@@ -2241,7 +2419,7 @@ function renderHome() {
           <tbody>
             <tr><td><b>目标 1</b></td><td><span class="tag info">10 分</span></td><td><b>填空题</b></td><td>常用电气元件（QS/FU/KM/FR/SB/KT），PLC 基本结构与循环扫描三阶段，FX5U-32MR 硬件与漏/源型 I/O 接口、R/T/S 三类输出</td><td><button class="btn xs" onclick="switchView('practice',{filterType:'fill',onlyWrong:false})">刷填空题</button></td></tr>
             <tr><td><b>目标 2</b></td><td><span class="tag warn">10 分</span></td><td><b>选择题</b></td><td>FX5U 软元件（X/Y 八进制、SM400~413、KnY0）与 5 种编程语言，逻辑/步进 SFC/功能指令（LDP/SET/ZRST/MOV/ROLP/SFR/DECO）</td><td><button class="btn xs" onclick="switchView('practice',{filterType:'mcq',onlyWrong:false})">刷选择题</button></td></tr>
-            <tr><td><b>目标 3</b></td><td><span class="tag mitsu">80 分</span></td><td><b>综合设计题</b></td><td><b>实验一～四</b>、<b>课后习题 5-1 / 5-2 / 6-2（图 6-36 机械臂）</b>、<b>图 5-1 原型 I/O 接线图与三相正反转主电路</b>，全部附可装卸元件接线图与仿真。</td><td><button class="btn xs mitsu" onclick="switchView('design',{designId:'exp1'})">进入工作台</button></td></tr>
+            <tr><td><b>目标 3</b></td><td><span class="tag mitsu">80 分</span></td><td><b>综合设计题</b></td><td><b>实验一～四</b>、<b>课后习题 5-1 / 5-2 / 6-2（图 6-36 机械臂）</b>、<b>喷泉系统三模式 SFC</b>、<b>图 5-1 原型 I/O 接线图与三相正反转主电路</b>，全部附可装卸元件接线图与仿真。</td><td><button class="btn xs mitsu" onclick="switchView('design',{designId:'exp1'})">进入工作台</button></td></tr>
           </tbody>
         </table>
       </div>
@@ -2497,6 +2675,7 @@ function renderDesign() {
   let extraSvg = "", extraTitle = "";
   if (proj.extraSvgFn === "svgTrafficSFC") { extraSvg = svgTrafficSFC(); extraTitle = "三、7 步 SFC 顺序功能图"; }
   else if (proj.extraSvgFn === "svgEx62SFC") { extraSvg = svgEx62SFC(); extraTitle = "三、习题 6-2 机械手臂 9 步 SFC + 传送带并行控制图"; }
+  else if (proj.extraSvgFn === "svgFountainSFC") { extraSvg = svgFountainSFC(); extraTitle = "三、喷泉控制系统 5 步三模式 SFC 顺序功能图"; }
   else if (proj.extraSvgFn === "svgEx2Timing") { extraSvg = svgEx2Timing(); extraTitle = "三、15s 电机正反转 3 周期时序图"; }
   else if (proj.extraSvgFn === "svgEx52Timing") { extraSvg = svgEx52Timing(); extraTitle = "三、70s 三台电机顺序起停时序图"; }
   const extraSvgHtml = extraSvg ? `
@@ -2602,6 +2781,8 @@ function initSimulator(type) {
       partAtD: 0, partInClaw: 0, partAtE: 0, partConvX: 0,
       mcTimer: 0
     });
+  } else if (type === "fountain") {
+    Object.assign(SIM, { X1: 0, X2: 0, step: "S0", stepT: 0, animPh: 0, Y0: 1, Y1: 0, Y2: 0, Y3: 0, Y4: 0 });
   } else if (type === "exp5") Object.assign(SIM, { X0: 0, step: "S0", stepT: 0, subT: 0, D0: 0, C0: 0, k2y0: 0 });
 
   mountSimulatorDOM(type);
@@ -2612,7 +2793,7 @@ function initSimulator(type) {
 function mountSimulatorDOM(t) {
   const mount = $id("simMount");
   if (!mount) return;
-  const speeds = t === "ex52" ? [1, 5, 10] : (["exp2","exp4","ex62","exp5"].includes(t) ? [1, 2, 5] : []);
+  const speeds = t === "ex52" ? [1, 5, 10] : (["exp2","exp4","ex62","fountain","exp5"].includes(t) ? [1, 2, 5] : []);
   const speedBar = speeds.length ? `
     <div class="btnrow" id="simSpeedBar">
       <span class="small muted">倍速：</span>
@@ -2803,6 +2984,64 @@ function mountSimulatorDOM(t) {
           </g>
         </svg>
       </div>`;
+  } else if (t === "fountain") {
+    const steps = ["S0","S20","S21","S22","S23"];
+    leftHtml = `
+      <span class="sim-sublabel">输入按钮与运行模式选择开关</span>
+      <div class="btnrow" style="margin-bottom:9px;">
+        <button type="button" id="sim_ftX0" class="plc-btn" onclick="simAction('pressX0')">X0 启动 / 步进按钮 SB（↑X0）</button>
+        <button type="button" class="plc-btn" onclick="simAction('resetFt')">复位回 S0</button>
+      </div>
+      <div class="btnrow" style="margin-bottom:9px;">
+        <button type="button" id="sim_ftX1" class="plc-btn" onclick="simAction('toggleX1')">X1 连续运行 SA1：OFF</button>
+        <button type="button" id="sim_ftX2" class="plc-btn" onclick="simAction('toggleX2')">X2 步进运行 SA2：OFF</button>
+      </div>
+      <div class="sfc-strip">${steps.map(s => `<span id="sim_st_${s}" class="sfc-chip">${s}</span>`).join("")}</div>
+      <div class="reg-bar">
+        <span class="reg-pill">当前模式：<b id="sim_ftMode">单周期 (X1=0, X2=0)</b></span>
+        <span class="reg-pill">步定时：<b id="sim_ftT">0.0s / 2.0s</b></span>
+      </div>`;
+    rightHtml = `
+      <span class="sim-sublabel">喷泉系统实时动画（Y0待机 / Y1中灯 / Y2中喷 / Y3环灯 / Y4环喷）</span>
+      <div class="arm-stage">
+        <svg viewBox="0 0 420 186" width="420" height="186" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="210" cy="148" rx="166" ry="26" fill="rgba(14,165,233,0.14)" stroke="#0284c7" stroke-width="2"/>
+          <ellipse cx="210" cy="148" rx="118" ry="17" fill="rgba(14,165,233,0.12)" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="4,3"/>
+          <ellipse cx="210" cy="148" rx="46" ry="9" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="12" y="10" width="108" height="32" rx="8" fill="rgba(15,23,42,0.08)" stroke="currentColor" stroke-opacity="0.2"/>
+          <circle id="ft_y0" cx="28" cy="26" r="7" fill="#22c55e"/>
+          <text x="42" y="30" font-size="11.5" font-weight="800" fill="currentColor">Y0 待机灯</text>
+          <g id="ft_y3_group" opacity="0.22">
+            <circle cx="80" cy="146" r="6" fill="#f59e0b"/><circle cx="112" cy="133" r="6" fill="#f59e0b"/>
+            <circle cx="158" cy="126" r="6" fill="#f59e0b"/><circle cx="262" cy="126" r="6" fill="#f59e0b"/>
+            <circle cx="308" cy="133" r="6" fill="#f59e0b"/><circle cx="340" cy="146" r="6" fill="#f59e0b"/>
+            <circle cx="132" cy="162" r="6" fill="#f59e0b"/><circle cx="288" cy="162" r="6" fill="#f59e0b"/>
+          </g>
+          <ellipse id="ft_y1" cx="210" cy="148" rx="34" ry="6.5" fill="#facc15" opacity="0.18"/>
+          <g id="ft_y4_jets" opacity="0" fill="none" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round">
+            <path d="M 96 144 Q 90 66 64 148"/>
+            <path d="M 122 136 Q 118 56 88 144"/>
+            <path d="M 152 132 Q 154 62 126 140"/>
+            <path d="M 268 132 Q 266 62 294 140"/>
+            <path d="M 298 136 Q 302 56 332 144"/>
+            <path d="M 324 144 Q 330 66 356 148"/>
+          </g>
+          <g id="ft_y2_jets" opacity="0" fill="none" stroke="#38bdf8" stroke-width="3.6" stroke-linecap="round">
+            <path d="M 210 144 L 210 26"/>
+            <path d="M 210 144 Q 204 42 178 136"/>
+            <path d="M 210 144 Q 216 42 242 136"/>
+            <circle cx="210" cy="24" r="5" fill="#38bdf8" stroke="none"/>
+          </g>
+          <text x="210" y="180" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor" opacity="0.72">中央灯(Y1) / 中央喷泉(Y2) / 环状灯(Y3) / 环状喷泉(Y4)</text>
+        </svg>
+      </div>
+      <div class="led-row" style="justify-content:space-between;">
+        <div class="led-unit"><div id="sim_fy0" class="led-bulb on-g">Y0</div><span class="led-cap">待机灯</span></div>
+        <div class="led-unit"><div id="sim_fy1" class="led-bulb">Y1</div><span class="led-cap">中央灯</span></div>
+        <div class="led-unit"><div id="sim_fy2" class="led-bulb">Y2</div><span class="led-cap">中央喷</span></div>
+        <div class="led-unit"><div id="sim_fy3" class="led-bulb">Y3</div><span class="led-cap">环状灯</span></div>
+        <div class="led-unit"><div id="sim_fy4" class="led-bulb">Y4</div><span class="led-cap">环状喷</span></div>
+      </div>`;
   } else if (t === "exp5") {
     const stepList = ["S0","S1","S2","S3","S4","S5","S6","S7","S8","S9","S10","S11","S12"];
     let leds = "";
@@ -2918,6 +3157,39 @@ function simAction(act, val) {
       SIM.msg = "人工将工件放入 D 点 → LS₀(X0)=1！若机械臂在原点即启动搬运。";
     } else if (act === "reset62") {
       Object.assign(SIM, { step:"S0", stepT:0, Y0:0, Y1:0, Y2:0, Y3:0, xPos:0, yPos:0, partAtD:0, partInClaw:0, partAtE:0, partConvX:0, mcTimer:0, msg:"机械手臂已复位至原点（LS₂ + LS₄）。" });
+    }
+  } else if (t === "fountain") {
+    const syncFountainOutputs = () => {
+      SIM.Y0 = SIM.step === "S0" ? 1 : 0;
+      SIM.Y1 = SIM.step === "S20" ? 1 : 0;
+      SIM.Y2 = SIM.step === "S21" ? 1 : 0;
+      SIM.Y3 = SIM.step === "S22" ? 1 : 0;
+      SIM.Y4 = SIM.step === "S23" ? 1 : 0;
+    };
+    const advanceFountain = (reason) => {
+      if (SIM.step === "S0") { SIM.step = "S20"; SIM.stepT = 0; SIM.msg = `${reason} → S20：中央指示灯 Y1 亮`; }
+      else if (SIM.step === "S20") { SIM.step = "S21"; SIM.stepT = 0; SIM.msg = `${reason} → S21：中央喷泉 Y2 喷水`; }
+      else if (SIM.step === "S21") { SIM.step = "S22"; SIM.stepT = 0; SIM.msg = `${reason} → S22：环状指示灯 Y3 亮`; }
+      else if (SIM.step === "S22") { SIM.step = "S23"; SIM.stepT = 0; SIM.msg = `${reason} → S23：环状喷泉 Y4 喷水`; }
+      else if (SIM.step === "S23") {
+        if (SIM.X1) { SIM.step = "S20"; SIM.stepT = 0; SIM.msg = `${reason} 且 X1=ON → 走右选择分支，直接跳回 S20（连续循环 Y1~Y4）！`; }
+        else { SIM.step = "S0"; SIM.stepT = 0; SIM.msg = `${reason} 且 X1=OFF → 走左选择分支，回到初始步 S0（待机显示灯 Y0 亮）！`; }
+      }
+      syncFountainOutputs();
+    };
+    if (act === "pressX0") {
+      if (SIM.step === "S0") advanceFountain("↑X0 启动");
+      else if (SIM.X2) advanceFountain("步进模式 ↑X0 单步推进");
+      else SIM.msg = "非步进模式（X2=OFF）运行中，当前步由 2s 定时器自动转移，按 X0 不跳步。";
+    } else if (act === "toggleX1") {
+      SIM.X1 = SIM.X1 ? 0 : 1;
+      SIM.msg = SIM.X1 ? "X1=ON：开启连续运行（S23 结束后直接跳回 S20 循环 Y1~Y4）！" : "X1=OFF：取消连续运行（本轮 S23 结束后回到 S0 待机）。";
+    } else if (act === "toggleX2") {
+      SIM.X2 = SIM.X2 ? 0 : 1;
+      SIM.msg = SIM.X2 ? "X2=ON：进入步进运行模式（定时器停止自动跳步，每按一次 X0 前进一步）！" : "X2=OFF：退出步进模式，恢复每步 2s 自动定时转移。";
+    } else if (act === "resetFt") {
+      SIM.step = "S0"; SIM.stepT = 0; syncFountainOutputs();
+      SIM.msg = "已复位回初始步 S0（待机显示灯 Y0 亮）。";
     }
   } else if (t === "exp5") {
     if (act === "toggleX0") {
@@ -3052,6 +3324,25 @@ function tickSimulator() {
       SIM.Y0 = 0; SIM.xPos = Math.max(0, SIM.xPos - moveRate * 0.85);
       if (SIM.xPos <= 0) { SIM.step = "S0"; SIM.stepT = 0; SIM.msg = "回到原点 LS₂ → 返回 S0 待机（可再次放件测试）。"; }
     }
+  } else if (t === "fountain") {
+    SIM.animPh = (SIM.animPh + dtSec * 8) % (Math.PI * 2);
+    if (SIM.step !== "S0" && !SIM.X2) {
+      SIM.stepT += dtSec;
+      if (SIM.stepT >= 2.0) {
+        if (SIM.step === "S20") { SIM.step = "S21"; SIM.stepT = 0; SIM.msg = "T0(2s)到 → S21：中央喷泉 Y2 喷水 2s"; }
+        else if (SIM.step === "S21") { SIM.step = "S22"; SIM.stepT = 0; SIM.msg = "T1(2s)到 → S22：环状指示灯 Y3 亮 2s"; }
+        else if (SIM.step === "S22") { SIM.step = "S23"; SIM.stepT = 0; SIM.msg = "T2(2s)到 → S23：环状喷泉 Y4 喷水 2s"; }
+        else if (SIM.step === "S23") {
+          if (SIM.X1) { SIM.step = "S20"; SIM.stepT = 0; SIM.msg = "T3(2s)到且 X1=ON → 跳回 S20，连续重复 Y1~Y4！"; }
+          else { SIM.step = "S0"; SIM.stepT = 0; SIM.msg = "T3(2s)到且 X1=OFF → 回到 S0，待机显示灯 Y0 亮！"; }
+        }
+      }
+    }
+    SIM.Y0 = SIM.step === "S0" ? 1 : 0;
+    SIM.Y1 = SIM.step === "S20" ? 1 : 0;
+    SIM.Y2 = SIM.step === "S21" ? 1 : 0;
+    SIM.Y3 = SIM.step === "S22" ? 1 : 0;
+    SIM.Y4 = SIM.step === "S23" ? 1 : 0;
   } else if (t === "exp5") {
     if (!SIM.X0) { SIM.step = "S0"; SIM.k2y0 = 0; }
     else {
@@ -3173,6 +3464,27 @@ function patchSimulatorDOM() {
     setFill("arm_ls5", SIM.partAtE && SIM.partConvX < 35);
     const mcW = $id("arm_mcWheel");
     if (mcW) mcW.setAttribute("fill", SIM.Y3 ? "#22c55e" : "#94a3b8");
+  } else if (t === "fountain") {
+    ["S0","S20","S21","S22","S23"].forEach(s => setCls("sim_st_" + s, "sfc-chip" + (SIM.step === s ? " act" : "")));
+    setCls("sim_ftX1", "plc-btn" + (SIM.X1 ? " active" : ""));
+    setTxt("sim_ftX1", "X1 连续运行 SA1：" + (SIM.X1 ? "ON" : "OFF"));
+    setCls("sim_ftX2", "plc-btn" + (SIM.X2 ? " active" : ""));
+    setTxt("sim_ftX2", "X2 步进运行 SA2：" + (SIM.X2 ? "ON" : "OFF"));
+    const modeStr = SIM.X2 ? (SIM.X1 ? "步进循环 (X2=1, X1=1)" : "步进单步 (X2=1)") : (SIM.X1 ? "连续循环 (X1=1)" : "单周期 (X1=0, X2=0)");
+    setTxt("sim_ftMode", modeStr);
+    setTxt("sim_ftT", SIM.step === "S0" ? "待机" : (SIM.X2 ? "等待 ↑X0" : `${SIM.stepT.toFixed(1)}s / 2.0s`));
+    setCls("sim_fy0", "led-bulb" + (SIM.Y0 ? " on-g" : ""));
+    setCls("sim_fy1", "led-bulb" + (SIM.Y1 ? " on-y" : ""));
+    setCls("sim_fy2", "led-bulb" + (SIM.Y2 ? " on-b" : ""));
+    setCls("sim_fy3", "led-bulb" + (SIM.Y3 ? " on-y" : ""));
+    setCls("sim_fy4", "led-bulb" + (SIM.Y4 ? " on-b" : ""));
+    const fy0 = $id("ft_y0"), fy1 = $id("ft_y1"), fy2 = $id("ft_y2_jets"), fy3 = $id("ft_y3_group"), fy4 = $id("ft_y4_jets");
+    const pulse = 0.78 + 0.22 * Math.sin(SIM.animPh || 0);
+    if (fy0) fy0.setAttribute("fill", SIM.Y0 ? "#22c55e" : "#64748b");
+    if (fy1) fy1.setAttribute("opacity", SIM.Y1 ? "0.95" : "0.14");
+    if (fy2) fy2.setAttribute("opacity", SIM.Y2 ? pulse.toFixed(2) : "0");
+    if (fy3) fy3.setAttribute("opacity", SIM.Y3 ? "0.95" : "0.18");
+    if (fy4) fy4.setAttribute("opacity", SIM.Y4 ? pulse.toFixed(2) : "0");
   } else if (t === "exp5") {
     setCls("sim_btnX0", "plc-btn" + (SIM.X0 ? " active" : ""));
     setTxt("sim_btnX0", "X0 自锁开关：" + (SIM.X0 ? "ON（运行中）" : "OFF（全灭 S0）"));
@@ -3425,7 +3737,7 @@ function startMockExam(mode) {
     const shuf = arr => arr.slice().sort(() => Math.random() - 0.5);
     fillIds = shuf(QUESTION_BANK.filter(q => q.type === "fill")).slice(0, 10).map(q => q.id);
     mcqIds = shuf(QUESTION_BANK.filter(q => q.type === "mcq")).slice(0, 10).map(q => q.id);
-    designIds = shuf(["exp1","exp2","exp3","exp4","ex51","ex52","ex62"]).slice(0, 4);
+    designIds = shuf(["exp1","exp2","exp3","exp4","ex51","ex52","ex62","fountain"]).slice(0, 4);
     paperName = "随机组卷 · 100 分期末仿真卷";
   }
   EXAM = {
@@ -3517,7 +3829,7 @@ function renderExam() {
         <div class="grid-3">
           <div class="card-sub"><span class="tag accent" style="margin-bottom:6px;">推荐首选</span><h3 style="margin-bottom:6px;">模拟卷 A 卷</h3><p class="small muted" style="margin-bottom:12px;">实验一抢答 + 实验二正反转 + 实验四交通灯 + 习题 6-2 机械臂。</p><button type="button" class="btn primary" onclick="startMockExam('A')">开始 A 卷模考</button></div>
           <div class="card-sub"><span class="tag info" style="margin-bottom:6px;">全覆盖互补</span><h3 style="margin-bottom:6px;">模拟卷 B 卷</h3><p class="small muted" style="margin-bottom:12px;">实验三彩灯两方案 + 实验四交通灯 + 习题 5-1 报警 + 习题 5-2 三电机。</p><button type="button" class="btn primary" onclick="startMockExam('B')">开始 B 卷模考</button></div>
-          <div class="card-sub"><span class="tag warn" style="margin-bottom:6px;">考前冲刺</span><h3 style="margin-bottom:6px;">随机抽题卷</h3><p class="small muted" style="margin-bottom:12px;">从 21 填空、26 选择和 7 道必考大题中随机抽取 100 分试卷。</p><button type="button" class="btn mitsu" onclick="startMockExam('R')">生成随机试卷</button></div>
+          <div class="card-sub"><span class="tag warn" style="margin-bottom:6px;">考前冲刺</span><h3 style="margin-bottom:6px;">随机抽题卷</h3><p class="small muted" style="margin-bottom:12px;">从 21 填空、27 选择和 8 道必考大题（含喷泉 SFC）中随机抽取 100 分试卷。</p><button type="button" class="btn mitsu" onclick="startMockExam('R')">生成随机试卷</button></div>
         </div>
       </div>
       <div class="sec-head"><h2>历史模考成绩单</h2><div class="line"></div></div>
@@ -3610,6 +3922,7 @@ function openRefDesignModal(did) {
     ${proj.wiring ? `<div class="svg-box" style="margin-bottom:12px;">${svgFX5UProtoWiring(proj.wiring, opts)}</div>` : ""}
     ${proj.extraSvgFn === "svgTrafficSFC" ? `<div class="svg-box" style="margin-bottom:12px;">${svgTrafficSFC()}</div>` : ""}
     ${proj.extraSvgFn === "svgEx62SFC" ? `<div class="svg-box" style="margin-bottom:12px;">${svgEx62SFC()}</div>` : ""}
+    ${proj.extraSvgFn === "svgFountainSFC" ? `<div class="svg-box" style="margin-bottom:12px;">${svgFountainSFC()}</div>` : ""}
     ${proj.ladders.map(ld => `<div style="margin-bottom:10px;"><b class="small">${escHtml(ld.name)}</b><div class="ladder-box">${ld.nets.map(n => `<div class="lad-net"><div class="lad-cmt">// ${escHtml(n.cmt)}</div>${n.rows.map(r => `<span class="lad-row">${formatLadderRow(r)}</span>`).join("")}</div>`).join("")}</div></div>`).join("")}`;
   openModal(`${proj.code}：${proj.title} · 标准参考答案`, html);
 }
